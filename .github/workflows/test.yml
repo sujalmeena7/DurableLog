@@ -1,0 +1,19 @@
+name: verify
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+      - run: cargo test && cargo build --release
+      - run: go vet ./... && go build -race -o /tmp/crashcheck ./cmd/crashcheck
+      - run: DURABLELOG_TEST_BIN="$PWD/target/release/durablelog" go test -race ./...
+      - run: /tmp/crashcheck -seed 42 -runs 8
+      - name: Verifier detects intentionally lost ACK
+        run: |
+          cargo build --release --features fault-injection
+          if DURABLELOG_DEMO_LOSS=1 /tmp/crashcheck -events 2 -runs 1 2>failure.txt; then exit 1; fi
+          grep -F "lost ACK at offset 0" failure.txt

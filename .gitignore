@@ -1,0 +1,9 @@
+/target/
+/crashcheck
+/crashcheck.exe
+*.log
+*.seg
+/segments/
+/failure.txt
+.env
+.env.*
